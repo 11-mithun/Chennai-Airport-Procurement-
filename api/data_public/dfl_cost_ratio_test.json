@@ -1,0 +1,61 @@
+{
+ "rows": [
+  {
+   "c_hold_per_day": 100.0,
+   "c_day": 7142.857142857143,
+   "n_test_windows": 719,
+   "cost_standard": 108524.6875,
+   "cost_standard_shifted": 4666.95751953125,
+   "cost_dfl": 3655.7431640625,
+   "dfl_minus_shifted": -1011.21435546875,
+   "ci95": 296.5270173692099,
+   "dfl_better": true,
+   "late_rate_standard": 0.6731571627260083,
+   "late_rate_dfl": 0.030598052851182198,
+   "shift_tuned": -48.0
+  },
+  {
+   "c_hold_per_day": 530.0,
+   "c_day": 7142.857142857143,
+   "n_test_windows": 719,
+   "cost_standard": 109403.5859375,
+   "cost_standard_shifted": 18870.30859375,
+   "cost_dfl": 14408.9814453125,
+   "dfl_minus_shifted": -4461.3271484375,
+   "ci95": 584.9332207734228,
+   "dfl_better": true,
+   "late_rate_standard": 0.6731571627260083,
+   "late_rate_dfl": 0.054242002781641166,
+   "shift_tuned": -42.0
+  },
+  {
+   "c_hold_per_day": 1000.0,
+   "c_day": 7142.857142857143,
+   "n_test_windows": 719,
+   "cost_standard": 110364.2578125,
+   "cost_standard_shifted": 31136.80859375,
+   "cost_dfl": 24139.724609375,
+   "dfl_minus_shifted": -6997.083984375,
+   "ci95": 898.3156644041244,
+   "dfl_better": true,
+   "late_rate_standard": 0.6731571627260083,
+   "late_rate_dfl": 0.19193324061196107,
+   "shift_tuned": -36.0
+  },
+  {
+   "c_hold_per_day": 5000.0,
+   "c_day": 7142.857142857143,
+   "n_test_windows": 719,
+   "cost_standard": 118540.1640625,
+   "cost_standard_shifted": 92676.1796875,
+   "cost_dfl": 94778.5,
+   "dfl_minus_shifted": 2102.3203125,
+   "ci95": 5355.225406739844,
+   "dfl_better": false,
+   "late_rate_standard": 0.6731571627260083,
+   "late_rate_dfl": 0.6063977746870653,
+   "shift_tuned": -18.0
+  }
+ ],
+ "limits": "One world, one seed, test windows from the same engines overlap (not independent), the simulated cost model is an assumption."
+}

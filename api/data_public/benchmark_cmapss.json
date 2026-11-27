@@ -1,0 +1,46 @@
+{
+ "epochs": 20,
+ "subsets": {
+  "FD001": {
+   "rmse": 15.23563710216846,
+   "nasa_score": 508.2612475701024,
+   "rmse_mean_baseline": 40.548199584500594,
+   "n_test_engines": 100,
+   "n_train_engines": 100,
+   "epochs": 20,
+   "k_conditions": 1,
+   "seconds": 15.4
+  },
+  "FD002": {
+   "rmse": 14.34386840418396,
+   "nasa_score": 1071.424242169217,
+   "rmse_mean_baseline": 43.51400199556758,
+   "n_test_engines": 259,
+   "n_train_engines": 260,
+   "epochs": 20,
+   "k_conditions": 6,
+   "seconds": 38.1
+  },
+  "FD003": {
+   "rmse": 14.527214812222864,
+   "nasa_score": 581.7358413379213,
+   "rmse_mean_baseline": 41.99511157296594,
+   "n_test_engines": 100,
+   "n_train_engines": 100,
+   "epochs": 20,
+   "k_conditions": 1,
+   "seconds": 17.3
+  },
+  "FD004": {
+   "rmse": 15.643977776982618,
+   "nasa_score": 1243.8783081169067,
+   "rmse_mean_baseline": 44.33423400393543,
+   "n_test_engines": 248,
+   "n_train_engines": 249,
+   "epochs": 20,
+   "k_conditions": 6,
+   "seconds": 42.6
+  }
+ },
+ "note": "single LSTM, 30-cycle window, RUL capped at 125, last window per test engine"
+}

@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+/* One calm palette for the whole product. Zones differ only by a small accent dot (--zone). 4px spacing base; layered z-index; soft shadows. */
+:root {
+  --z-map: 0; --z-sheet: 10; --z-popover: 30; --z-modal: 50; --z-toast: 60;
+  --ink: oklch(0.23 0.025 255); --muted: oklch(0.46 0.02 255); --line: oklch(0.91 0.008 250);
+  --primary: oklch(0.27 0.045 255); --danger: oklch(0.55 0.2 25);
+  --paper: oklch(0.985 0.005 85);
+  --fs-hero: clamp(2.4rem, 1.4rem + 3.4vw, 4.4rem);
+  --fs-title: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
+}
+[data-zone] { --bg: oklch(0.985 0.005 85); --surface: oklch(1 0 0 / 0.88); --a1: oklch(0.955 0.045 85); --a2: oklch(0.82 0.14 78); --a3: oklch(0.62 0.15 250); --data: oklch(0.55 0.15 250);
+  --font-display: var(--font-geist), system-ui, sans-serif; --font-body: var(--font-geist), system-ui, sans-serif; }
+[data-zone="z1"] { --zone: oklch(0.75 0.14 75); }
+[data-zone="z2"] { --zone: oklch(0.6 0.15 250); }
+[data-zone="z3"] { --zone: oklch(0.62 0.12 185); }
+[data-zone="z4"] { --zone: oklch(0.62 0.15 150); }
+[data-zone="z5"] { --zone: oklch(0.55 0.15 295); }
+
+html { scroll-behavior: smooth; }
+body { background: var(--bg, var(--paper)); color: var(--ink); font-family: var(--font-body, system-ui); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1, h2, h3, .font-display { font-family: var(--font-display, inherit); letter-spacing: -0.02em; }
+.font-mono { font-family: var(--font-mono), ui-monospace, monospace; }
+:focus-visible { outline: 2px solid var(--data); outline-offset: 2px; border-radius: 0.5rem; }
+
+/* Cards. Kept the old class names (.glass, .scrim) so every existing page picks up the calmer look. */
+.glass { background: var(--surface); backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  border: 1px solid var(--line); border-radius: 1rem; box-shadow: 0 1px 2px oklch(0.2 0.02 255 / 0.04), 0 8px 24px -12px oklch(0.2 0.02 255 / 0.12); }
+.glass-heavy { backdrop-filter: blur(20px) saturate(1.3); -webkit-backdrop-filter: blur(20px) saturate(1.3); }
+.scrim { background: oklch(1 0 0 / 0.94); }
+.card-lift { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.card-lift:hover { transform: translateY(-2px); box-shadow: 0 2px 4px oklch(0.2 0.02 255 / 0.05), 0 16px 32px -14px oklch(0.2 0.02 255 / 0.2); border-color: oklch(0.85 0.02 255); }
+/* Inline glossary hints (<Term>) */
+.term-wrap { position: relative; display: inline; }
+.term { border-bottom: 1px dotted currentColor; cursor: help; }
+.term-tip { position: absolute; left: 0; top: 100%; margin-top: 6px; z-index: var(--z-popover); width: min(18rem, 78vw); padding: .6rem .75rem; border-radius: .75rem; background: var(--primary); color: #fff; font-size: .78rem; line-height: 1.45; font-weight: 400; letter-spacing: 0; text-transform: none; display: none; opacity: 0; transform: translateY(-2px); box-shadow: 0 12px 28px -12px oklch(0.2 0.02 255 / 0.5); }
+.term-wrap:hover .term-tip, .term-wrap:focus-within .term-tip { display: block; opacity: 1; transform: none; animation: term-in .15s ease; }
+@keyframes term-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) { .term-tip { position: fixed; left: 1rem; right: 1rem; width: auto; max-width: 22rem; margin-inline: auto; } }
+@media (prefers-reduced-motion: reduce) { .term-tip { animation: none !important; } }
+.mesh { background: radial-gradient(60rem 28rem at 100% -10%, color-mix(in oklab, var(--a2) 18%, transparent), transparent 70%), radial-gradient(50rem 24rem at 0% -10%, color-mix(in oklab, var(--a3) 8%, transparent), transparent 70%); }
+.text-balance { text-wrap: balance; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+input, select, textarea { max-width: 100%; min-width: 0; }
+
+/* Grid children may shrink below their content, so a wide table scrolls inside itself instead of widening the page */
+.grid > * { min-width: 0; }
+
+/* Landing page: dark glass look over the full-page tiles. Tokens are scoped so the app and login keep the light theme. */
+.landing-dark { --ink: oklch(0.98 0.005 85); --muted: oklch(0.9 0.012 255); --line: oklch(1 0 0 / 0.18); --a1: oklch(0.34 0.06 80); --a2: oklch(0.82 0.14 78); --panel: oklch(0.15 0.03 262 / 0.82); --cta: oklch(0.84 0.15 82); --cta-ink: oklch(0.2 0.03 255); color: var(--ink); }
+.landing-dark h1, .landing-dark h2, .landing-dark h3 { text-shadow: 0 2px 18px rgb(5 9 19 / 0.65); }

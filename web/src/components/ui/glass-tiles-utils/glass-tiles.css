@@ -1,0 +1,7 @@
+/* Styles for components/ui/glass-tiles.tsx (the WebGL canvas fills the host; content sits above it). */
+.gt { position: relative; isolation: isolate; overflow: hidden; background: var(--gt-ground, #07040e); }
+.gt__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gt__content { position: relative; z-index: 1; height: 100%; }
+/* Shown when WebGL is unavailable: a soft glow in the palette colours instead of the shader. */
+.gt[data-fallback] { background: radial-gradient(60% 80% at 70% 30%, color-mix(in oklab, var(--gt-glow, #c25cff) 35%, transparent), transparent 70%), radial-gradient(50% 70% at 20% 80%, var(--gt-deep, #3a1a8a), transparent 70%), var(--gt-ground, #07040e); }
+.gt[data-fallback] .gt__canvas { display: none; }

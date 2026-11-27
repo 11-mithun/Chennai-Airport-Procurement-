@@ -1,0 +1,270 @@
+{
+ "project": "MAA-Procure Intelligence",
+ "phases_total": 7,
+ "current_phase": "all planned phases built; phase 9 done and live-verified (round 15 adds airline/fleet, dashboard, catalog, requests, in-app accounts, full-page landing, README)",
+ "completed": [
+  {
+   "phase": 1,
+   "name": "Foundation",
+   "verified": [
+    "api pytest 9/9 passed (auth, RBAC matrix, CSRF header, one-time generator claim, append-only events, deactivation)",
+    "live smoke test against running Waitress API passed (10 checks)",
+    "web: npm install 0 vulnerabilities (173 packages), tsc --noEmit clean, vitest 5/5 passed (6 themes, 15 pages = 3 per zone, permission helper)"
+   ]
+  },
+  {
+   "phase": 2,
+   "name": "Data layer and learned generators",
+   "verified": [
+    "api pytest 16/16 (GMM recovery, sensor generator fit + determinism, lead-time delay tail, no receipt for in-transit shipments, RUL label consistency, engine replacement, same-seed same-world)",
+    "live run: POST /api/control/start -> background simulator -> SSE delivered sim.ready + sim.tick; DB had 36 suppliers, 40 parts, 22 engines, 3280 sensor rows, 321 POs, 259 receipts; regional lead times ordered sensibly"
+   ]
+  },
+  {
+   "phase": 3,
+   "name": "Models and training pipeline",
+   "verified": [
+    "api pytest 25/25 (incl. all 8 model tests: registry/promotion, RUL beats baseline, MDN beats Gaussian, trigger calibration + pinball, GNN hidden-link AUC, text beats majority, scorer round-trip, cost monotonicity)",
+    "full training run ~40s: RUL LSTM RMSE 12.7; lead NLL 0.398 vs 1.169; trigger pinball 6.4 vs 13.0; GNN hidden AUC 0.68; text acc 87.4%"
+   ]
+  },
+  {
+   "phase": 4,
+   "name": "Domain API, live rescoring, app shell, 21 UI components",
+   "verified": [
+    "api pytest 50/50 incl. leak scan of every GET, RBAC GET/POST matrices, decisions, rescoring, receipts, inventory, network labels, quality, replay",
+    "web tsc --noEmit clean; vitest 19/19",
+    "NOT verified: live browser run, next build (fonts need internet), SSE end-to-end against running server in this phase"
+   ]
+  }
+ ],
+ "next": "Replay the risk-controlled trigger in the backtest and re-tune; confirm photo licences; run browser specs --live on your machine",
+ "open_issues": [
+  "No ESLint/Husky config yet (Playwright now exists: scripts/e2e/browser.py)",
+  "Theme gallery at /themes written but not yet rendered in a browser",
+  "Supplier/price corpora are bootstrap priors; only sensor corpus can use real C-MAPSS",
+  "Engine in-memory generator state is re-sampled after an API restart (documented, acceptable)",
+  "Lead-time MDN P10-P90 coverage 73% vs 80% target (slightly over-confident)",
+  "GNN hidden-link AUC 0.68 (modest); generated graph is small (60 nodes)",
+  "MLflow intentionally dropped (SQLite registry instead); update README/docs if reinstated",
+  "torch wheel is huge on Linux (CUDA libs): README documents CPU index URL",
+  "Per-order on-time classifier still has no skill; supplier reliability now uses Beta posterior (ml/reliability.py), validation numbers appear on /api/dashboard and must be recorded in docs/MODEL_REPORT.md after the first run",
+  "Supplier reliability posterior shows NO skill vs base rate (Brier skill -0.007, docs/MODEL_REPORT.md). Consider hierarchical/regional prior or covariate model in Phase 5 before the Supplier 360 page claims differences",
+  "Rescorer picks supplier by max posterior reliability (near base rate), so supplier choice is weakly informed; revisit with Phase 6 LambdaRank alternate ranker",
+  "Supplier reliability shows no skill vs base rate even with hierarchical priors (skill -0.013, n=345): UI says so; try covariate/larger world before claiming differences",
+  "Anomaly AE false-alarm rate 24% vs 5% target (conformal guarantee violated by correlated windows): calibrate on more engines or per-engine blocks",
+  "Conformal low-tail (tau 0.1) got slightly worse; small calibration set (n=76)",
+  "Original 3D Agentic Factory scene was not in the zip: landing uses an original procedural scene with the same station names and window.__machine API",
+  "Quality index informative (+21.8%) but on-time reliability is not: both on generated data",
+  "AD encoder recall@1 only 0.125 (ambiguous family-only notices); 8 held-out parts",
+  "Rotable repairs are generated with 3 generic shop names",
+  "Page 7 explorer uses a client-side deterministic force layout; large graphs (hundreds of suppliers) not perf-tested",
+  "Copilot has NO generative decoder (extractive only); retriever recall@3 is 0.37 on unseen entities",
+  "Commodity, port and customs models are not informative on the test world; pages say so",
+  "OCR is tested only on synthetic bitmap-font certificates (CER 0.0 is an easy test)",
+  "Drift flags s11 because the fleet ages by design; separate ageing from pipeline faults before using drift to trigger retraining",
+  "Freight rate card in /logistics/mode is an editable assumption (RATE in phase6b_routes.py), not learned",
+  "The OCR checkpoint takes ~20 min to retrain on CPU if ml/cache is deleted (3200 steps)",
+  "All pages are now rendered dynamically (no static prerender) so the CSP nonce works: expect higher TTFB than static pages; no performance measurement was possible (no browser)",
+  "Fault modes separate healthy from degraded engines, not fault types",
+  "Offline RL does not beat tuned base-stock; its off-policy estimate was unreliable; tuned multiplier hit the grid edge (4.0)",
+  "Transfer to rotables did not help",
+  "Lead-time rolling recalibration reaches 78.3% coverage (target 80%) on a backtest; road is miscalibrated at the model level (63% frozen): retrain the MDN with more capacity or a road-specific head",
+  "Rolling recalibration uses receipts partly seen in training, so it under-widens slightly",
+  "CRC is conservative with 76 calibration points; recalibrate on more data",
+  "Federated and supplier reliability have no skill: late delivery is not predictable from current features; add real signals",
+  "Pooling stations and demand shares are simulated; joint-engine AOG cost, freight, mass and emission factors are assumptions",
+  "Governance gates 9 of 13 models on the test world; re-evaluate after a full-config retrain",
+  "Pillow 13.0.0 was adopted 11 days after release for zero advisories (owner request); re-check pip-audit regularly",
+  "FIXED this session: after an API restart the simulator crashed on a duplicate engine serial (counter not restored); wsgi.py now resumes the simulator; `python -m app.cli bootstrap` generates, trains and scores in one command",
+  "Backend entry point is api/run.py (env, admin, seed, train, serve); wsgi.py is only the resume helper. No app.py by design (clashes with the app/ package).",
+  "Frontend: vite@8.3.3 and @testing-library/dom@10.4.2 are pinned explicitly because they are peer dependencies that `npm install --legacy-peer-deps` does not install (without them vitest and TypeScript break). Verified from a clean node_modules with both `npm install --legacy-peer-deps` and `npm ci`: 0 vulnerabilities, 0 missing required peers.",
+  "Real fonts: builds in the sandbox used a stand-in for Google Fonts; run `npm run build` once with internet",
+  "Landing photos web/public/images/*.webp have no recorded source or licence. Project is private/local only (owner's decision), so this matters only if the site is ever shared publicly",
+  "Gap-policy backtest (docs/MODEL_REPORT.md): 21 simulated removed engines, one seed; a hindsight-tuned 'order much earlier' rule is cheaper than the learned trigger at default costs, and the risk-controlled trigger (10%/20%) is costlier than the raw trigger; 5% has no feasible setting. Do not quote the costs as real savings",
+  "C-MAPSS benchmark is one untuned 20-epoch run per subset (RMSE 15.2/14.3/14.5/15.6); raw NASA files are not in the zip (mirror: github.com/edwardzjl/CMAPSSData)",
+  "Browser specs run in mock mode and in live mode in the sandbox; run `python scripts/e2e/browser.py --live` on your own machine too. With a short --settle (3 s) a freshly started stack gave 3 false 'heading missing' failures; use the default 6 s or more",
+  "Page timings are sandbox/localhost only: measure on your own network (load 0.18-0.55 s; landing largest paint 1.7 s)",
+  "Python 3.10 and a native Windows install were not tested (Python 3.11 on Linux was)",
+  "Landing photos web/public/images/*.webp have no recorded source or licence. Project is private/local only (owner's decision), so this matters only if the site is ever shared publicly",
+  "Production hosting checklist in README is untested on a real host",
+  "The sandbox was reset once during round 15; work was rebuilt from v14 and re-verified, but earlier sandbox-only artifacts (screenshots, scratch scripts) are gone"
+ ],
+ "decisions_locked": true,
+ "phase4_status": "COMPLETE: api pytest 50/50 (25 new in tests/test_domain.py); web tsc clean, vitest 19/19",
+ "phase4_built": [
+  "api: schema_phase4.sql (order_recs, engine_tags, inventory_moves, link_labels, shortlist)",
+  "api: ml/reliability.py (Beta-Binomial supplier reliability + chronological Brier validation)",
+  "api: ml/rescore.py (Rescorer: event-driven live rescoring -> predictions + order_recs + model.rescored event; cost preference -> trigger tau)",
+  "api: routes/domain_routes.py (22 GET endpoints, explicit columns, no gen_* leak) + routes/action_routes.py (decide approve/defer/reject/split, costpref, tag, receipts, inventory, shortlist, link labels, quality classify, model stage/train)",
+  "api: tests/test_domain.py (rescoring, leak scan of every GET, RBAC GET/POST matrices, decisions, cost preference monotonicity, receipts, inventory, network labels, quality, replay, search, reliability validation)",
+  "web: lib (schemas, live SSE store, ribbon geometry, palette, scrub, providers), 12 ui primitives + 9 domain components = 21, AppShell (auth gate, nav, live indicator, Cmd+K, Time Scrubber, Part Passport), login, /app/[slug] shell, Command Center wired live",
+  "web verified: tsc --noEmit clean; vitest 19/19"
+ ],
+ "unbuilt_model_schedule": {
+  "phase6": [],
+  "phase7": [],
+  "phase6_done": [
+   "AD-to-inventory dual encoder",
+   "demand forecaster (N-HiTS-style)",
+   "SPOF finder / risk propagation (graph metrics)",
+   "commodity forecaster",
+   "LambdaRank alt ranker",
+   "BiLSTM-CRF RFQ tagger",
+   "CRNN-CTC certificate OCR",
+   "contrastive supplier embeddings",
+   "drift tests",
+   "copilot retriever (extractive decoder)"
+  ]
+ },
+ "phase5_status": "PARTIAL-COMPLETE: Phase 5 scope done except live-browser SSE run; API pytest 54/54; web tsc clean, vitest 25/25; next build OK (20 static pages) when Google Fonts are reachable or mocked",
+ "phase5_done": [
+  "pages-z12.tsx (5 pages on live API, role-gated tag + cost-pref actions)",
+  "tests/unit/pages.test.tsx",
+  "ml/health.py: regime GMM, health VAE, anomaly AE, survival net, conformal trigger offsets, CV RUL selection, HealthScorer",
+  "reliability.py v2 (hierarchical EB + validation gate + informative flag)",
+  "rescorer: expected-cost supplier choice + health predictions",
+  "Fleet Health / Prognostics Lab / Supplier 360 wired to new outputs",
+  "Landing: machine-scene (original procedural three.js), chennai-map (OSM via scripts/fetch_map.py), timeline, roles, FAQ, tests/unit/landing.test.tsx"
+ ],
+ "phase5_todo": [
+  "Run scripts/fetch_map.py once with internet and commit web/public/data/chennai.geojson (map shows sites only until then)",
+  "Live browser run of SSE end to end (never verified)",
+  "Optionally move @types/three to devDependencies"
+ ],
+ "phase5_models_done": [
+  "health-index VAE",
+  "regime clustering",
+  "anomaly autoencoder",
+  "survival net (neural survival curves)",
+  "conformal recalibration of trigger quantiles",
+  "cross-validated RUL selection"
+ ],
+ "phase6_status": "COMPLETE (all 9 pages 7-15 built and tested): API pytest 66/66, web tsc clean, vitest 34/34, next build OK with Google Fonts mocked. Live browser/SSE run still never done.",
+ "phase6_done": [
+  "Page 7 Network: Dependency Explorer, Hidden Links (confirm/reject), SPOF Finder (betweenness, cut vertices, learned-transmission risk propagation)",
+  "Page 8 Quality: SDR Classifier, Quality Index (Poisson-Gamma EB, validated), AD-to-Inventory (dual encoder, POST /api/quality/ad-match)",
+  "Page 9 Inventory: Rotable Turnaround (censored lognormal + newsvendor + receive/issue), Intermittent Demand (NHiTS-lite vs TSB), Interchangeability (embedding candidates + confirm/reject)",
+  "ml/phase6.py, gen/phase6_gen.py (rotable_repairs), schema_phase6.sql, routes/phase6_routes.py, web pages-z3.tsx, tests/unit/zone3.test.tsx",
+  "Page 10 Price: commodity forecaster (not informative), should-cost (+0.7% skill), overpayment flags",
+  "Page 11 Tender/RFQ: BiLSTM-CRF parser (F1 0.79 unseen), win/award (generated), LambdaRank alt ranker (+0.196 NDCG@3 vs price-only) beside expected-cost primary",
+  "Page 12 Logistics: port queue forecaster (not informative), customs (not informative), mode recommender (rate card is an assumption)",
+  "Page 13 Compliance: CRNN-CTC OCR (cached checkpoint ml/cache/cert_ocr_v1.pt), suspect detector (AUC 0.99 generated), traceability chain, validated upload",
+  "Page 14 Model Ops: registry promote/archive, explain (rul, supplier_ontime), drift (PSI+KS) + retrain",
+  "Page 15 Copilot: retriever + extractive composer with out-of-scope class, buyer brief, impact ledger (reactive baseline)",
+  "Contrastive supplier embeddings (model built; no page uses them yet)"
+ ],
+ "phase6_todo": [],
+ "phase7_status": "DONE except Playwright (no browser in sandbox): API pytest 70/70, tsc clean, vitest 44/44 (incl. axe with canary), next build OK (fonts mocked), live E2E via web proxy passed once (scripts/e2e), nonce CSP verified on the running server | Playwright browser specs now written and passing in mock mode (see phase9 done list).",
+ "phase7_done": [
+  "Nonce CSP (web/src/proxy.ts), all pages dynamic, verified on the running server",
+  "Anomaly Radar, Fault Modes (discovery), Daily Briefing, Order Window Timeline, Lead-Time Drift, Expedite Success, Repair-vs-Buy, Buy/Hold/Hedge, INR/USD Exposure, Negotiation Brief, Monsoon test",
+  "Offline RL reorder policy (negative result), Transfer to rotables (negative result)",
+  "axe-core accessibility tests with canary; live E2E scripts; upload hardening (PNG/JPEG decoders only, pixel cap)",
+  "docs: MODEL_REPORT, SECURITY, FEATURES map, test_all.sh",
+  "Per-mode conformal recalibration of lead quantiles (frozen + rolling, with out-of-sample backtest)",
+  "Supplier similarity endpoint + Supplier 360 panel"
+ ],
+ "phase8_status": "DONE for selected items 1,2,3,4,5,6,8,11,17,18,19 (item 7 not selected). API pytest 74/74, tsc clean, vitest 48/48 (axe on the decision panel). C-MAPSS adapter verified on a synthetic file only.",
+ "phase8_done": [
+  "1 decision-focused RUL (rul_dfl)",
+  "2 conformal risk control on the trigger (/orders/risk-control)",
+  "3 joint decision engine (/decision/joint) with CVaR and carbon price",
+  "4 Pareto frontier (/decision/pareto)",
+  "5 counterfactual explanations (/decision/counterfactual)",
+  "6 model governance with gating (/models/governance)",
+  "8 adaptive conformal inference replaces rolling recalibration (/lead/aci)",
+  "11 C-MAPSS adapter + scripts/benchmark_cmapss.py + Model Ops card (NOT run on real data)",
+  "17 federated reliability with DP accounting (/federated/reliability)",
+  "18 pooled spares with lateral transfers (/inventory/pooling)",
+  "19 carbon in mode choice"
+ ],
+ "phase9_ui_redesign": {
+  "status": "DONE and verified live in the sandbox. Open items are listed in open_issues (licence of photos and your own live run need you)",
+  "done": [
+   "One font (Geist) and one calm palette for all zones; zones renamed in plain language (Overview, Plan & order, Suppliers & stock, Money & shipping, Records & tools); every page has a plain title and one-line blurb (theme/zones.ts)",
+   "Sidebar: roomy padding, sliding active pill, group dots; mobile menu drawer; sticky header with user chip and a plain-language glossary dialog (\"What do these words mean?\")",
+   "Buttons press and lift (150 ms), tabs have a gliding pill, page header fades in; devIndicators off",
+   "Landing rebuilt: sticky nav, hero with a photo container that drops in + parallax + floating example cards, sticky scroll timeline with example screens over the 3 supplied photos, interactive A-G hotspot journey on the metro illustration, feature cards, honesty section, glass-tiles WebGL call to action (components/ui/glass-tiles.tsx + css), FAQ, footer. Photos in web/public/images/*.webp",
+   "Supplier network: layered upstream-to-downstream map, labelled nodes, colour = lateness risk, dashed ring = weak point, legend, search, region filter, zoom/pan, hover/select highlighting, plain-language details panel; isolated suppliers in a labelled band",
+   "The /data/chennai.geojson 404 is gone: the landing page no longer loads a map (removed ChennaiMap, three, d3-geo, fetch_map.py)",
+   "Web: tsc clean, vitest 50/50 (incl. axe on landing + canary), next build OK, npm audit 0. Chromium screenshots reviewed: landing hero/timeline/journey/FAQ, Command Center, network map (unselected and selected)",
+   "Plain-language pass over Fleet Health, Life forecast, Trigger Engine, Lead time, Supplier profiles, Quality, Inventory, Price, Tender, Logistics, Model Ops and z7/z8 panels: AOG/RUL/CVaR/PSI/conformal/AUC/NDCG/Brier replaced by everyday words with the numbers kept; glossary.tsx has GLOSS (16 keys) + <Term k=...> hints + the dialog list",
+   "Login page restyled to match the landing page (brand mark, calm card, plain error text, reduced motion respected)",
+   "GlassCard (hover lift, optional press) and DataTable rows (hover/press highlight) use framer-motion and honour reduced motion; short table cells no longer wrap",
+   "Screenshot review fixes: mobile hero buttons equal width, floating card no longer off-screen on mobile, CTA band text on a dark panel and band grows on mobile so both buttons show",
+   "Checks: tsc clean, vitest 50/50 (about 12 assertions updated to new wording), next build OK with fonts mocked, npm audit 0",
+   "Plain names for tabs and column headers (Model list, Why predictions were made, Read certificates, Compare quotes, Ask the assistant...); automated sweep of all 15 pages at desktop and phone width (mocked API): no sideways overflow, no jargon in page text except AOG in one input label (in the glossary). tsc clean, vitest 50/50, next build OK, npm audit 0",
+   "Real-browser axe sweep (wcag2a/aa, best-practice) of landing, login and 15 app pages at desktop and phone width: fixed heading order (panel titles h3 -> h2). Contrast flags on tabs/Apply button seen in axe were NOT reproduced when reading settled computed colours (tab text dark ink, full opacity; the Apply button is disabled) - treat as unconfirmed, re-run axe against live data",
+   "Browser specs scripts/e2e/browser.py (Playwright, Chromium; mock mode or --live): 15 pages x desktop+phone (heading, no sideways scroll, no script errors, no CSP violations), landing, login wrong-password message, phone menu open/close, glossary hint on keyboard focus and inside the screen on a phone, reduced-motion hover. 41/41 PASS against the production build with a mocked API. It found and I fixed: hidden glossary tooltips widening phone pages (up to 237px), unconstrained form controls, grid children not shrinking so wide tables widened the page, button rows not wrapping",
+   "Live-data pass: backend pytest 75/75 (torch 2.14.1 CPU from conda-forge), scripts/e2e/client.py PASS, scripts/e2e/browser.py --live 41/41, axe on real data 0 issues (fixed unlabeled aside landmarks). Real data exposed runtime wording now rewritten in backend strings (phase7/6b/8 routes: grounded-aircraft wording, gate reasons, drift/ACI notes) and frontend (quote-request, 'low to high' headers). Command Center tiles: risk shown with % and 'expected number' note",
+   "REAL NASA C-MAPSS benchmark run (FD001-FD004, 20 epochs, files from the public mirror github.com/edwardzjl/CMAPSSData): RMSE 15.2 / 14.3 / 14.5 / 15.6 vs about 40-44 for always predicting the average; NASA penalty score 508 / 1071 / 582 / 1244. First run exposed a bug (test engines shorter than 30 cycles were dropped, misaligning true RUL on FD002/FD004: RMSE 54.5 / 57.2); fixed by padding in prep_cmapss + regression test test_cmapss_short_test_engine_is_padded_not_dropped. Result file api/data_public/benchmark_cmapss.json is shown on Model Ops (verified on the live page)",
+   "Full-config (non-quick) training run with real C-MAPSS present: 165 s, metrics recorded in docs/MODEL_REPORT.md (rul RMSE 22.5 on generated world, lead-time range held 74% vs 80% target, raw trigger calibration 0.67 at the 0.9 level, supplier on-time and customs models have no skill and stay gated off, offline RL does not beat the tuned rule)",
+   "fetch_map.py closed as obsolete: the redesigned landing has no map, nothing consumes map data",
+   "Cost-aware Gap-policy backtest (scripts/backtest_gap_policy.py -> api/data_public/backtest_gap_policy.json): 501 orders / 21 removed engines, per-engine forecasts scored once, seeded and repeatable. Learned trigger: 23 grounded orders, cost 15.3 M vs actual 73 M vs reactive 602 M. A hindsight-tuned simple rule (order when forecast life <= 4 x P90 lead) is CHEAPER at default costs (5.9 M); the learned trigger wins only if holding costs more than about 530 per day or a grounded day is cheap. Raw trigger is too optimistic in the upper tail (calibration 0.67 at 0.9). Documented in docs/MODEL_REPORT.md",
+   "Copy softened where the backtest does not support it: hero ('suggests when to place each order, so fewer aircraft are left waiting'), FAQ question, Trigger Engine page subtitle. Re-verified after the copy change: tsc clean, vitest 50/50, next build OK, npm audit 0, live browser specs 41/41",
+   "Risk-controlled trigger replayed in the backtest (not cheaper than the raw trigger; 5% level infeasible). Real-data page review: plain model names + collapsed raw scores in the model list, governance reasons in plain words with explicit signs, briefing/price/repair/survival wording, 'negative = already late' on safety gap. Re-verified: backend pytest, vitest 50/50, next build, npm audit 0, live browser specs 41/41, axe 0 issues on 15 real-data pages",
+   "Pending items closed: /themes gallery rendered and axe-checked (added missing h1), page timings recorded, governance counts for full-config recorded, governance reasons clarified when a small gain is still not trusted, DFL re-tested at higher holding costs (scripts/retest_dfl_cost_ratios.py)",
+   "Hero image uses loading=eager + fetchPriority=high instead of the deprecated priority prop (the dev-only LCP warning could not be reproduced in the sandbox, so it is not confirmed gone)",
+   "ROUND 15 (rebuilt after a sandbox reset; v14 was the last saved package): (1) Landing: one full-page glass-tiles background, dark glass panels, amber buttons, text contrast checked by pixel sampling plus screenshots at desktop and phone width. (2) Dropdowns replace every part/supplier/PO id text box; repairable-part features list only repairable parts. (3) Airline & fleet: airline profile, 11 aircraft types with counts, registrations, engines fitted two per aircraft (removed engines free their seats), airline chip in the header, tail and engine position on engine cards. (4) Dashboard overview: welcome band, colour tiles, focus orders with reasons, task list, coming up, done today, what to look at. (5) Parts catalog: 40 demo parts in 12 categories (tyres, brakes, turbine blades, sensors, hydraulics, avionics, landing gear, fuel, electrical, APU, cabin), add your own, editable stock, purchase requests workflow. (6) Accounts without terminal prompts: local demo account (demo / Demo-Pass-2026) on first run with login hint, in-app team management (create, role, turn off, reset password), MAA_ENV=production requires env admin and turns any leftover demo off; setup scripts and CLI no longer prompt. (7) Next.js 16.4.6 (security fix), npm audit 0 including dev tooling, audit scripts. (8) README rewritten: local setup commands at the top, full software documentation with tables generated from the code (105 endpoints, 17 pages, permission matrix)"
+  ],
+  "not_done_or_not_verified": [
+   "Landing photos web/public/images/*.webp have NO recorded source or licence and show real airline branding: confirm rights or replace before public release (noted in README)",
+   "C-MAPSS result is a single untuned 20-epoch run; raw NASA files not in the zip (about 44 MB): re-download into api/data_public/ (mirror: github.com/edwardzjl/CMAPSSData)",
+   "Visual review on real data was done for Command Center and Model Ops only; the other pages were covered by automated text, accessibility and layout sweeps",
+   "Geist loads from Google Fonts on first run (a stand-in font was used in the sandbox)",
+   "Backtest replays the raw trigger only; the risk-controlled trigger and adaptive range are not in the replay. Review landing/app copy claiming the app finds the 'best day' to order",
+   "Backtest uses 21 simulated removed engines, one seed: do not quote the costs as real savings",
+   "Landing text contrast was judged by screenshots and pixel sampling (the shader is a canvas, axe cannot see it); a few worst-case readings below 4.5 came from elements still animating when sampled, visual review shows them readable",
+   "Windows install and Python 3.10 not tested; production hosting checklist not tested on a real host",
+   "Landing photos still have no recorded source or licence"
+  ],
+  "verified_round15": {
+   "backend_pytest": "90 passed on Python 3.11.18",
+   "frontend_vitest": "61 passed",
+   "tsc": "clean",
+   "next_build": "ok (fonts mocked)",
+   "npm_audit": "0 vulnerabilities (shipped and all)",
+   "live_browser_specs": "48/48 against the real run.py --quick API (demo login)",
+   "axe_live": "0 issues on login and all 17 pages",
+   "run_py_quick_python311": "starts without any prompt, demo account created, /api/health ok"
+  }
+ },
+ "real_data": {
+  "cmapss": {
+   "source": "https://github.com/edwardzjl/CMAPSSData (mirror of the NASA Prognostics Data Repository files)",
+   "rows_train_FD001": 20631,
+   "epochs": 20,
+   "rmse": {
+    "FD001": 15.2,
+    "FD002": 14.3,
+    "FD003": 14.5,
+    "FD004": 15.6
+   }
+  }
+ },
+ "resolved_issues": [
+  "next build verified in sandbox only with NEXT_FONT_GOOGLE_MOCKED_RESPONSES (fonts unreachable); run `npm run build` once with internet.",
+  "CSP still allows unsafe-inline scripts (nonce CSP planned Phase 7)",
+  "Only Command Center page body is wired; pages 2-15 are shells (Phases 5-6). Horizon Ribbon is read-only by design (no what-if)",
+  "next build still unverified (fonts need internet)",
+  "Sandbox-only: disk quota blocked the CUDA torch wheel stack; torch ran via stub CUDA libs (not shipped). Normal local install uses the CPU wheel per README",
+  "Torch in the sandbox runs on stub CUDA libs (sandbox-only); normal machines use the CPU wheel",
+  "Zone 3 page bodies not run in a browser; next build not re-run after Zone 3 (tsc clean)",
+  "Impact ledger does not test the Gap policy: needs a day-by-day RUL backtest from stored rul predictions",
+  "No Playwright specs: no browser available in the build sandbox; the live E2E (scripts/e2e) covers API+SSE+proxy+CSP but not browser rendering",
+  "Colour contrast is not checked by the automated accessibility tests (jsdom has no layout); verify per theme manually or with Lighthouse",
+  "Quick-trained test-world numbers are small-sample; retrain with the full config before trusting any metric",
+  "Gap-policy day-by-day RUL backtest still open",
+  "fetch_map.py has not been run (needs internet); landing map shows sites only until then",
+  "Run scripts/benchmark_cmapss.py on the real NASA C-MAPSS files (needs internet) and publish the table",
+  "Quick-trained numbers are small-sample; do a full-config retrain",
+  "UI redesign is partial: see phase9_ui_redesign.not_done_or_not_verified",
+  "DFL cost-ratio re-test: gain holds (about 22-24%) at holding costs 100-1000 per day, none at 5000 (docs/MODEL_REPORT.md)",
+  "Governance gate counts recorded for the full-config models: 6 of 12 pass",
+  "Page timings measured in the sandbox (production build, localhost, 3 runs each): load 0.18-0.55 s; landing largest paint 1.7 s, app pages 0.8-1.2 s; indicative only",
+  "Accessibility: axe 0 issues in a real browser for landing, login, /themes (after adding its h1) and all 15 app pages (all five zone themes)",
+  "User setup failure on Windows (screenshots of 2026-11-15): pip install aborted because numpy 2.5.4/scipy 1.18.1 need Python 3.12+ and the user's Python is older (3.11). requirements.txt now uses version markers (exact pins on 3.12+, ranges below); exact sandbox pins kept in requirements-py312-exact.txt; verified on Python 3.11.18: pip install OK (numpy 2.4.6, scipy 1.17.1, pillow 12.3.0), pytest 76/76, `python run.py --quick` starts and /api/health is ok. run.py now checks Python version and missing packages with a plain message. README prereq changed to Python 3.10-3.12 and a Windows troubleshooting section added"
+ ],
+ "scope": "Private, local development use only; any hosted copy is kept private by the owner, no public sharing."
+}
