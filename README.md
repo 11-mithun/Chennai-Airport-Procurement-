@@ -6,7 +6,7 @@ Spare-part planning for an airline's engineering and procurement team: it watche
 
 ## Quick start: run it on your computer
 
-You need **Python 3.10, 3.11 or 3.12** (`python --version`), **Node.js 20 or newer** (`node --version`) and about 3 GB of free disk space (PyTorch is large). Use **two terminals**.
+You need **Python 3.10, 3.11 or 3.12** (`python --version`; 3.10 is untested and `scripts/setup.sh` asks for 3.11 or newer), **Node.js 22.22 or newer** (`node --version`; 24.15+ and 26+ also work; the test tools do not run on older Node) and about 3 GB of free disk space (PyTorch is large). Use **two terminals**.
 
 ### Windows (PowerShell)
 
@@ -62,7 +62,8 @@ MAA_ADMIN_USER=owner MAA_ADMIN_PASSWORD='a-long-password-123' python run.py --qu
 | `python run.py` | Start with the data and models already made |
 | `python run.py --retrain` | Rebuild the models |
 | `python run.py --port 5001` | Use another port (then set `API_ORIGIN` for the website, see Configuration) |
-| `python -m pytest -q` | Backend tests (90 tests) |
+| `python -m pytest -q` | Backend tests (104 tests) |
+| `python -m app.cli backup` | Copy the database to `api/backups/` (safe while the API runs; keeps the newest 10; `--keep N` or `--dir D` change that) |
 
 | Command (in `web/`) | What it does |
 |---|---|
@@ -70,6 +71,10 @@ MAA_ADMIN_USER=owner MAA_ADMIN_PASSWORD='a-long-password-123' python run.py --qu
 | `npm test` | Frontend tests (61 tests) |
 | `npm run build` then `npm start` | Production build of the website (needs internet once for Google Fonts) |
 | `npm run audit` | Security check of the dependencies that ship (`npm run audit:all` also checks test tooling) |
+
+**Backups.** `python -m app.cli backup` (in `api/`, virtual environment active) writes `api/backups/maa-<date>-<time>.sqlite`. To restore: stop the API, copy the chosen file over `api/data/maa.sqlite`, delete `maa.sqlite-wal` and `maa.sqlite-shm` next to it if they exist, then start the API. Saved models (`api/models_store/`) and `api/.env` are separate; copy them too for a full copy.
+
+**Logs.** `api/logs/maa-api.log` has one line per request (method, path, status, milliseconds, user id) and a request id that the API also returns in the `X-Request-Id` header, so a problem you see in the browser can be found in the log. Passwords, cookies, query strings and request bodies are never logged. Server errors also show in the terminal.
 
 Something failed? See [Troubleshooting](#16-troubleshooting).
 
@@ -138,12 +143,13 @@ maa-procure/
     app/
       __init__.py            app factory, blueprints, security headers, writer thread
       config.py db.py auth.py rbac.py   settings, SQLite + schemas, passwords/tokens, roles
+      obs.py cli.py            request ids and access log; command line (create-admin, bootstrap, backup)
       schema*.sql            tables (see section 5)
       workspace.py           airline/fleet helpers and the demo parts catalog
       gen/                   simulated world generator (engines, suppliers, parts, history)
       ml/                    models, training, scoring, validation gates
       routes/                one file per area (105 endpoints)
-    tests/                   pytest (90 tests)
+    tests/                   pytest (104 tests)
   web/                       Next.js 16 website
     src/app/                 routes: landing, login, /app/[slug], /themes
     src/components/landing/  landing page (full-page glass-tiles background)
@@ -348,31 +354,34 @@ HttpOnly signed-session cookie (`SameSite=Strict`, `Secure` when `COOKIE_SECURE=
 | `MAA_ENV` | API | `production` turns the demo account and login hint off | `development` |
 | `COOKIE_SECURE` | API | `1` when the site is served over https | `0` |
 | `API_PORT` | API | Port the API listens on | `5000` |
+| `LOG_DIR`, `LOG_LEVEL` | API (`api/.env`) | Folder for `maa-api.log`, and how much is logged | `api/logs`, `INFO` |
+| `BACKUP_DIR` | API (`api/.env`) | Where `python -m app.cli backup` writes | `api/backups` |
 | `API_ORIGIN` | Website | Where the website forwards `/api` | `http://127.0.0.1:5000` |
 | `JWT_SECRET` and others | `api/.env` | Generated on first run | random |
 
 ## 10. Hosting checklist (private use)
 
 *For keeping a private hosted copy for yourself; not meant for public sharing. This path has not been tested on a real host. Do not post the link publicly; keep it to yourself, and where you can, also restrict access (for example a VPN, an allow-list of your own addresses, or your host's password protection) in addition to the app's own login.*
-1. Install Python 3.10-3.12 and Node 20+ on the server. Copy the project, then `pip install -r requirements.txt` in a virtual environment and `npm install --legacy-peer-deps` in `web/`.
+1. Install Python 3.10-3.12 and Node 22.22+ (or 24.15+, 26+) on the server. Copy the project, then `pip install -r requirements.txt` in a virtual environment and `npm install --legacy-peer-deps` in `web/`.
 2. **First API run, with your own admin and production mode** (no demo account is created, and a demo account left over from local use is turned off automatically):
    `MAA_ENV=production MAA_ADMIN_USER=<name> MAA_ADMIN_PASSWORD=<12+ chars> COOKIE_SECURE=1 python run.py` (add `--quick` to train smaller models first).
 3. Build and run the website: `npm run build` then `npm run start` (internet needed once for fonts). Set `API_ORIGIN` if the API is not on port 5000.
 4. Put an https reverse proxy (Caddy, nginx) in front of the **website port only**. Keep the API on `127.0.0.1`.
-5. Run **one** API process (rate limits and the single database writer are per process). Back up `api/data/` (the SQLite database), `api/models_store/` (saved models) and `api/.env`.
+5. Run **one** API process (rate limits and the single database writer are per process). Back up `api/data/` (the SQLite database), `api/models_store/` (saved models) and `api/.env`; `python -m app.cli backup` makes a consistent copy of the database while the API is running.
 6. Sign in and create real accounts under **Airline & team > Team accounts**; set the airline and fleet there too.
-7. Monitor `/api/health`. Re-run `python scripts/e2e/browser.py --live --base <your https url> --user <name> --password <pw>` after each deployment.
+7. Monitor `/api/health` and `api/logs/maa-api.log`. Re-run `python scripts/e2e/browser.py --live --base <your https url> --user <name> --password <pw>` after each deployment.
 
 ## 11. Testing and verification
 
 | What | Command | Covers |
 |---|---|---|
-| Backend | `cd api && python -m pytest -q` | 90 tests: auth, roles, every route group, models, workspace features, first-run accounts |
+| Backend | `cd api && python -m pytest -q` | 104 tests: auth, roles, every route group, models, workspace features, first-run accounts, request ids and logging, backups |
 | Frontend | `cd web && npm test` | 61 tests including axe accessibility checks |
 | Types | `cd web && npm run typecheck` | TypeScript |
 | Live API client | `cd api && python ../scripts/e2e/client.py` (with the e2e server) | a manager decision end to end, live events, CSP header |
 | Browser specs | `python scripts/e2e/browser.py` (mocked API) or `--live --user <u> --password <p>` | every page at desktop and phone width: heading, no sideways scroll, no script errors, no CSP violations, menu, hints, reduced motion |
 | Dependencies | `cd web && npm run audit` | npm audit of shipped dependencies |
+| Python dependencies | `python scripts/audit_py.py` (repo root, API venv active) | pip-audit of everything in `api/requirements-dev.txt`; fails on any advisory |
 
 [docs/SMOKE_TEST.md](docs/SMOKE_TEST.md) has a short manual click-through.
 
@@ -389,7 +398,8 @@ One typeface family (Geist, with JetBrains Mono for numbers), one calm palette, 
 - All data is simulated. Costs from the backtests are **not** real savings.
 - Supplier on-time and customs-delay models show no skill on this data and are gated off; the delivery-time range is slightly overconfident; offline RL does not beat a tuned simple rule.
 - This project is meant for **private, local development**. The landing photos in `web/public/images/` have no recorded source or licence and show real airline branding; that only matters if you ever share the site publicly, in which case replace them with photos you have the rights to.
-- Python 3.10 and a Windows install were not tested here (Python 3.11 and 3.12 on Linux were).
+- Python 3.10 and a Windows install were not tested here. The latest full test run (round 15) used Python 3.11 on Linux; Python 3.12 (pinned set: `api/requirements-py312-exact.txt`) was not re-run in that round.
+- Dependencies were checked on 2026-11-30. `Flask-Limiter` is one major version behind (3.12; 4.x exists) and `torch` one minor behind (2.14.1; 2.15.0 exists). Neither has a known advisory, so both were left alone: upgrading them needs a full model and test run on your machine. The packages that Flask, PyTorch and the others pull in (Werkzeug, Jinja2, ...) are not pinned, so two installs on different days can differ slightly.
 - Page timings and the hosting checklist were not measured on a real network or host.
 - The open-items list is in [STATE.json](STATE.json) (`open_issues`) and [docs/PHASES.md](docs/PHASES.md).
 
@@ -402,6 +412,7 @@ The landing shader adapts a third-party procedural three.js scene (`agentic-3d-t
 - **`pip install` ends with red `ERROR: Could not find a version that satisfies the requirement numpy...`**: your Python is older than the newest numpy supports. Run `python --version` and use 3.10, 3.11 or 3.12; `requirements.txt` then picks versions that fit. Nothing is installed when any line fails, so `python run.py` afterwards says a package (such as `waitress`) is missing. Fix the install, then run it again in the activated environment (the prompt starts with `(venv)`).
 - **PowerShell will not run `Activate.ps1`**: run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in that window, then activate again.
 - **`pip install` is large or slow**: PyTorch is several hundred MB. Normal.
+- **`EBADENGINE` warnings from `npm install`, or `npm test` fails straight away**: your Node.js is too old. Run `node --version`; you need 22.22 or newer (24.15+ or 26+ also work).
 - **`EADDRINUSE ... 127.0.0.1:3000`**: another `npm run dev` is still running. Stop it: `Get-NetTCPConnection -LocalPort 3000 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }` (PowerShell), or use `npx next dev -H 127.0.0.1 -p 3001`.
 - **`Turbopack has seen frequent file updates and is waiting for the filesystem to settle`**: harmless but slow; happens in folders that sync or antivirus tools keep scanning (Downloads, OneDrive). Move the project to a plain folder such as `C:\dev\maa-procure`.
 - **The website cannot reach the API**: check http://127.0.0.1:5000/api/health. If you started the API on another port, set `API_ORIGIN` before `npm run dev` (`$env:API_ORIGIN="http://127.0.0.1:5001"`).

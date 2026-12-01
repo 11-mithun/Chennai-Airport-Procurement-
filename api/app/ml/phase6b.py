@@ -64,7 +64,7 @@ def train_series(series, H, seed=0, epochs=200):
 def forecast_series(m, s, k, n_series, H):
     ls = np.log(np.maximum(np.asarray(s, float), 1e-6)); x = (ls[-LB:] - ls[-1]).astype(np.float32)[None]
     with torch.no_grad(): mu, lv = m(torch.tensor(x), torch.tensor(np.eye(n_series, dtype=np.float32)[[k]]))
-    mu, sd = float(mu[0]), float(np.exp(0.5 * lv[0])); last = float(s[-1])
+    mu, sd = float(mu[0]), float(np.exp(0.5 * lv[0].numpy())); last = float(s[-1])
     return {"p10": last * np.exp(mu - 1.2816 * sd), "p50": last * np.exp(mu), "p90": last * np.exp(mu + 1.2816 * sd), "sd_log": sd}
 
 

@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 command -v python3 >/dev/null || { echo "Python 3.11+ required"; exit 1; }
 python3 -c 'import sys; assert sys.version_info>=(3,11), "Python 3.11+ required"'
-command -v node >/dev/null || { echo "Node 22+ required"; exit 1; }
+command -v node >/dev/null || { echo "Node 22.22+ (or 24.15+, 26+) required"; exit 1; }
 python3 -m venv api/.venv
 api/.venv/bin/python -m pip install --upgrade pip
 api/.venv/bin/pip install -r api/requirements-dev.txt

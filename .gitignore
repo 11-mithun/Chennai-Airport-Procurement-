@@ -18,4 +18,5 @@ mlruns/
 *.zip
 api/data_public/*.txt
 api/data_public/*.csv
-
+api/logs/
+api/backups/

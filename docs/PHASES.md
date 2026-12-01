@@ -1,4 +1,4 @@
-# Phases (7). Each ends with tests + a checkpoint zip + updated STATE.json
+# Phases (7 planned, plus 8 and 9 added later). Each ends with tests + a checkpoint zip + updated STATE.json
 | # | Scope | Exit criteria |
 |---|---|---|
 | 1 | Foundation: repo, Flask API, SQLite WAL + writer, RBAC, auth, SSE, one-time generator control, design tokens for 6 themes, scripts, docs, smoke test | pytest 9/9, web typecheck + vitest, audits clean **(DONE)** |
@@ -11,11 +11,13 @@
 
 **Phase 4 status: DONE (pytest 50/50, vitest 19/19).**
 
-**Phase 5: DONE except live browser/SSE run** (pytest 54/54, vitest 25/25, next build OK with fonts mocked). Landing, Phase-5 models, Fleet/Prognostics/Supplier wiring complete. Map needs `python scripts/fetch_map.py` once.
+**Phase 5: DONE except live browser/SSE run** (pytest 54/54, vitest 25/25, next build OK with fonts mocked). Landing, Phase-5 models, Fleet/Prognostics/Supplier wiring complete. (The map this note once referred to was removed in Phase 9 and `scripts/fetch_map.py` no longer exists.)
 
 **Phase 6: DONE** pages 7-15 (pytest 66/66, vitest 34/34, next build OK with fonts mocked).
 
 **Phase 7: DONE except Playwright** (pytest 69/69, vitest 43/43 incl. axe, nonce CSP verified live, live E2E passed). See STATE.json open_issues for what remains.
+
+**Phase 8: DONE for the selected items** (1, 2, 3, 4, 5, 6, 8, 11, 17, 18 and 19; item 7 was not selected): pytest 74/74, tsc clean, vitest 48/48 (axe on the decision panel). The C-MAPSS adapter was checked on a synthetic file at that point; the real C-MAPSS run came later (see below). Details: STATE.json phase8_status and phase8_done.
 
 **Phase 9 (UI redesign, partial):** landing, shell, navigation, supplier map and plain-language titles done; in-page wording pass pending. See STATE.json phase9_ui_redesign.
 
@@ -34,3 +36,7 @@
 **Final pass (real-data review):** risk-controlled trigger replayed in the backtest (not cheaper than the raw trigger); plain model names and collapsed raw scores on Model health; governance reasons and briefing wording rewritten; STATE.json open_issues cleaned (16 resolved items moved to resolved_issues, current open items listed). Open for you: licence of the landing photos, a build with internet (real fonts), and your own live run of scripts/e2e/browser.py.
 
 **Round 15 (workspace and landing):** airline and fleet profile, dashboard overview, parts catalog and purchase requests, dropdowns instead of id boxes, in-app accounts with a local demo account (no terminal password prompt), full-page glass-tiles landing page, Next.js 16.4.6, README with setup commands first and full documentation. Verified: backend 90 tests, frontend 61 tests, live browser specs 48/48, axe 0 issues on all pages. Open: licence of the landing photos, Windows install test, real-host hosting test.
+
+**Records tidy (v18, docs only):** STATE.json, this file and README section 14 were brought in line with each other and with the code. The risk-controlled replay is no longer listed as to do (it is done and recorded above); open issues that were closed, obsolete or duplicated were removed or moved to resolved_issues; the obsolete `fetch_map.py` and `@types/three` to-dos were dropped; the Phase 8 entry and the phase count were added; the README Python note now matches the round-15 record. Counted in the code (a static count, not a test run): 105 route decorators, 17 pages, 61 vitest cases, 90 pytest cases. No code changed and no test suite was re-run for v18, so the round-15 results are still the latest verification.
+
+**v19 maintenance (dependencies and backend operations):** Frontend: removed the unused `lenis` and `lucide-react`; adopted tailwindcss and @tailwindcss/postcss 4.3.5, vite 8.3.8, vitest 5.1.0, jsdom 31.0.1, @vitejs/plugin-react 6.3.0, axe-core 4.14.1, framer-motion 14.14.0, zustand 5.1.0, @tanstack/react-query 5.107.1 and @types/node 26.6.6 (every adopted version at least 14 days old on 2026-11-30); `engines.node` is now `^22.22.2 || ^24.15.0 || >=26.0.0`, which is what vitest and jsdom really need (the README said 20+). Python: numpy 2.5.5, sentencepiece 0.2.3, pytest 9.2.0 (fixes CVE-2025-71176) and pip-audit 2.10.1; Flask-Limiter and torch were deliberately not upgraded (STATE.json open_issues). Backend: request ids (`X-Request-Id`) and an access log in `api/logs/maa-api.log` (`app/obs.py`), `python -m app.cli backup` (SQLite online backup with integrity check and rotation), a cross-platform `scripts/audit_py.py`, and a one-line fix so `phase6b.forecast_series` no longer hands a torch tensor to numpy. Verified (Linux, Python 3.12.3, Node 22.23.5): backend pytest 90 passed on the unchanged v18 code, then 104 passed with 0 warnings on v19 (14 new tests in `tests/test_ops.py`); frontend clean-room `npm ci` from the shipped lockfile, tsc clean, vitest 61 passed, `next build` ok with fonts stubbed in a scratch copy, `npm audit` 0 (all and prod); `scripts/audit_py.py` 75 packages, 0 advisories. Not verified: Windows, macOS, Python 3.10 and 3.11, the live browser specs and axe in a real browser, the real-fonts build.

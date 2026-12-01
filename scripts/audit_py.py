@@ -1,13 +1,31 @@
 #!/usr/bin/env python3
-"""pip-audit wrapper. Fails on ANY advisory, except Pillow advisories when ALLOW_PILLOW_ADVISORY=1 (see docs/SECURITY.md: they are fixed only in 13.0.0,
-which is inside the 14-day release quarantine until 2026-10-30). Remove the exception when Pillow is bumped. Run from the repo root with api/.venv."""
-import json, os, subprocess, sys
-exe = os.path.join("api", ".venv", "bin", "pip-audit")
-out = subprocess.run([exe, "-r", "api/requirements.txt", "-f", "json"], capture_output=True, text=True).stdout
-deps = json.loads(out)["dependencies"]; allow = os.environ.get("ALLOW_PILLOW_ADVISORY") == "1"; bad, waived = [], 0
-for d in deps:
-    for v in d.get("vulns", []):
-        if allow and d["name"].lower() == "pillow": waived += 1
-        else: bad.append(f"{d['name']} {d['version']} {v['id']} fix={v.get('fix_versions')}")
-print(f"pip-audit: {len(bad)} unwaived advisories, {waived} waived (Pillow, ALLOW_PILLOW_ADVISORY)"); [print("  " + b) for b in bad[:20]]
-sys.exit(1 if bad else 0)
+"""pip-audit wrapper: checks every Python dependency (api/requirements-dev.txt includes api/requirements.txt, so this covers what ships and the test tooling)
+and fails on ANY known advisory.
+
+Run it from the repo root with the API virtual environment active (any venv name, Windows, macOS or Linux):   python scripts/audit_py.py
+It uses the active Python (python -m pip_audit), which is installed by:   pip install -r api/requirements-dev.txt
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+REQ = Path(__file__).resolve().parent.parent / "api" / "requirements-dev.txt"
+
+
+def main() -> int:
+    p = subprocess.run([sys.executable, "-m", "pip_audit", "-r", str(REQ), "-f", "json"], capture_output=True, text=True)
+    try:
+        deps = json.loads(p.stdout)["dependencies"]
+    except (ValueError, KeyError):
+        print(f"pip-audit did not produce a report. Is it installed in this environment (pip install -r api/requirements-dev.txt)?\n{p.stderr[-800:]}")
+        return 2
+    bad = [f"{d['name']} {d['version']} {v['id']} fix={v.get('fix_versions')}" for d in deps for v in d.get("vulns", [])]
+    print(f"pip-audit: {len(deps)} packages checked, {len(bad)} advisories")
+    for b in bad[:30]:
+        print("  " + b)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

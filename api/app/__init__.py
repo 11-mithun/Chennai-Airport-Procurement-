@@ -7,6 +7,7 @@ from flask_limiter.util import get_remote_address
 from .config import Config
 from .db import Writer, connect, init_db
 from .events import Hub
+from .obs import init_observability
 
 limiter = Limiter(key_func=get_remote_address, default_limits=["300 per minute"])
 
@@ -20,6 +21,7 @@ def create_app(overrides: dict | None = None) -> Flask:
         raise RuntimeError("JWT_SECRET missing/short. Run scripts/setup to generate api/.env")
     if app.config["TESTING"] and not app.config["JWT_SECRET"]:
         app.config["JWT_SECRET"] = secrets.token_hex(32)
+    init_observability(app)
 
     init_db(app.config["DB_PATH"])
     app.extensions["writer"] = Writer(app.config["DB_PATH"])

@@ -21,6 +21,9 @@ class Config:
     RESCORE_THREAD = True
     MODELS_DIR = os.environ.get("MODELS_DIR", str(ROOT / "models_store"))
     PUBLIC_DIR = os.environ.get("PUBLIC_DIR", str(ROOT / "data_public"))
+    LOG_DIR = os.environ.get("LOG_DIR", str(ROOT / "logs"))  # access log with request ids (see app/obs.py)
+    LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
+    BACKUP_DIR = os.environ.get("BACKUP_DIR", str(ROOT / "backups"))  # python -m app.cli backup
     ENV = os.environ.get("MAA_ENV", "development")  # "production" turns the demo account and its login hint off
     COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"  # set to 1 when the site is served over https
     HOST = "127.0.0.1"  # local only, never 0.0.0.0
